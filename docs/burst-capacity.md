@@ -62,4 +62,14 @@ For managed-only billing use an empty node list and the provider charge. Reconci
 
 ## Local validation
 
-Two 30-second replays at 10 requests per second and one 120-second replay at five requests per second returned all 1,200 synthetic targets using mock providers. Tests for 300 and 900 seconds advance a virtual arrival clock. Their timings are unsuitable for benchmarking. The GPU treatments have been rendered and checked locally. A comparable live GPU or managed-provider burst measurement remains open.
+Five [wall-clock replays](decision-brief/mock-replays.csv) at commit 5041f38 completed all 3,600 requests. Both routes used synthetic provider adapters that return the expected target. Each run checked absolute arrival times, provider selection, deadlines, output correctness and latency percentiles. The five runs overlapped on one CPU host and cannot measure GPU capacity or compare inference speed.
+
+| Mock route | Duration | Arrivals per second | Correct |
+|---|---:|---:|---:|
+| Private | 30 s | 10 | 300 |
+| Managed | 30 s | 10 | 300 |
+| Private | 120 s | 5 | 600 |
+| Private | 300 s | 2 | 600 |
+| Private | 900 s | 2 | 1,800 |
+
+A separate loopback HTTPS test accepted a trusted lab certificate on each route and rejected an untrusted leaf and invalid credentials. The automated long-schedule tests also support a virtual arrival clock. The GPU treatments have been rendered and checked locally. A comparable live GPU or managed-provider burst measurement remains open.
