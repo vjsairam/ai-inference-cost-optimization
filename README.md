@@ -13,6 +13,13 @@ usage-linked charges and external-provider constraints; private inference carrie
 and platform costs even when demand is low. The useful comparison is the cost of correct work from
 architectures that meet the same declared SLOs.
 
+## Burst capacity and the spare GPU
+
+The [capacity assessment](docs/burst-capacity.md) examines whether a second GPU can be
+released between peaks. It includes a fixed-arrival gateway replay, a 48-cell planning model,
+deployment templates and billing reconciliation. The original cloud evidence remains separate
+from the new projections and mock tests.
+
 ## Fictional composite scenario
 
 The business setting in this case study is fictional and composite. A platform team serves

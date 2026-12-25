@@ -1,0 +1,18 @@
+# Planning assumptions for synthetic classification. Zero capacity measurements implied.
+durations: [30, 120, 300, 900]
+arrival_rps: 100
+gpu_hourly_usd: 0.8048
+idle_before_seconds: 900
+idle_after_seconds: 900
+decision_seconds: 10
+ready_seconds: 460
+image_seconds: 278.286
+node_seconds: 180
+scheduled_lead_seconds: 640
+cooldown_seconds: 600
+deadline_s: 6
+data_class: restricted
+engines:
+  vllm: {rps: 75, latency_s: 0.8, quality: 0.943333}
+  sglang: {rps: 75, latency_s: 0.8, quality: 0.943333}
+managed: {rps: 120, latency_s: 1.1, quality: 0.778, usd_per_request: 0.001665}
