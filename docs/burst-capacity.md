@@ -1,6 +1,6 @@
 # Can the spare GPU be switched off?
 
-**Hold the production change.** The [T5 evidence](../results/published/20260823T141339Z-8d3374c4-t5-autoscale/README.md) shows that the original replica served the measured sustained load with zero errors. Its 94.33% quality rate missed the premium 95% threshold. Both GPU nodes were provisioned for the test. Reducing a replica count alone would have left both nodes billable.
+**Hold the production change.** The [T5 evidence](../results/published/20260823T141339Z-8d3374c4-t5-autoscale/README.md) completed 45,000 requests with zero errors. One replica served the load while the second was starting, which took all but about the last 38 seconds of the run. Its 94.33% quality rate missed the premium 95% threshold. Both GPU nodes were provisioned for the test. Reducing a replica count alone would have left both nodes billable.
 
 The first decision is whether a single replica can absorb the actual peak until help arrives. The recorded scale decision took about 10 seconds. The pod took another 460 seconds to become ready. [The image pull](../results/published/20260823T141339Z-8d3374c4-t5-autoscale/operator/events-final.json) accounted for 278.286 seconds. Even if that entire interval disappeared, an otherwise identical start would take about 192 seconds from first demand. That is a sensitivity calculation. A new node would introduce additional delay.
 
@@ -27,7 +27,7 @@ uv run python -m inference_gateway.benchmark.burst --mode managed --seconds 30 -
 
 These figures are conditional projections. The SGLang row starts with the same inputs as vLLM to avoid inventing an advantage. Replace each engine's values with matched measurements. In a separate copy of the plan set data_class to public to include the hypothetical managed path. The default restricted plan excludes it. The model never calls a provider.
 
-The window includes 900 seconds before and after the burst. Fixed nodes are billed throughout. New nodes include startup, drain and a cooldown, with a 60-second minimum. Idle cost estimates time outside demand and startup, excluding unused headroom during service. Cost per correct task divides GPU or managed spend by expected correct, on-time completions. Zero successful tasks leave the unit cost blank. The model's p95 and p99 describe uncancelled completion times. The live replay records client deadlines. Published View A and View B evidence is unchanged.
+The window includes 900 seconds before and after the burst. Fixed nodes are billed throughout. New nodes include startup, drain and a cooldown, with a 60-second minimum. Idle cost estimates time outside demand and startup, including any unused part of that minimum, excluding unused headroom during service. Cost per correct task divides GPU or managed spend by expected correct, on-time completions. Zero successful tasks leave the unit cost blank. The model's p95 and p99 describe uncancelled completion times. The live replay records client deadlines. Published View A and View B evidence is unchanged.
 
 ## Measure a real deployment
 
@@ -51,14 +51,14 @@ The runner accepts 30, 120, 300 and 900 seconds, with a 100,000-arrival cap and 
 Each output directory contains settings.json, arrivals.jsonl and summary.json. For real runs, supply a separate ledger with the run's exact started value, one record per node lifetime and decimal USD amounts. Include the control-plane premium where applicable in other_usd. The private example below illustrates the schema.
 
 ```json
-{"started":"REPLACE_WITH_RUN_ID","nodes":[{"name":"gpu-1","billed_seconds":3600,"idle_seconds":300,"hourly_usd":"0.8048"}],"managed_usd":"0","other_usd":"0.60"}
+{"started":"REPLACE_WITH_RUN_ID","live_backend":true,"nodes":[{"name":"gpu-1","billed_seconds":3600,"idle_seconds":300,"hourly_usd":"0.8048"}],"managed_usd":"0","other_usd":"0.60"}
 ```
 
 ```sh
 uv run python -m inference_gateway.benchmark.burst_cost "$RUN/summary.json" "$RUN/ledger.json"
 ```
 
-For managed-only billing use an empty node list and the provider charge. Reconciliation rejects mock evidence, mixed billing and mismatched identifiers. Verify the input amounts against invoices. The historical Terraform default is EKS 1.34 and the old cost file assumes standard support. Review the [current calendar](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) and [control-plane pricing](https://aws.amazon.com/eks/pricing/) before creating a new cluster. The original 2026-08-17 rate file remains a historical snapshot.
+For managed-only billing use an empty node list and the provider charge. Reconciliation rejects in-process mock runs, mixed billing and mismatched identifiers. The runner cannot tell a real backend from a mock behind an HTTPS endpoint, so the ledger must set live_backend to true. Set it only after checking what the gateway routed to. Verify the input amounts against invoices. The historical Terraform default is EKS 1.34 and the old cost file assumes standard support. Review the [current calendar](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html) and [control-plane pricing](https://aws.amazon.com/eks/pricing/) before creating a new cluster. The original 2026-08-17 rate file remains a historical snapshot.
 
 ## Local validation
 

@@ -79,6 +79,32 @@ def test_bad_plan(change):
         plan(**change)
 
 
+def test_response_exactly_at_the_deadline_is_on_time():
+    engine = dict(rps=10, latency_s=0.2, quality=1)
+    p = plan(durations=[1], arrival_rps=20, deadline_s=0.3, engines={"vllm": engine})
+    assert forecast(p, 1, "vllm", "one")["on_time"] == 3
+
+
+def test_minimum_billing_counts_as_idle():
+    engine = dict(rps=10, latency_s=0.2, quality=1)
+    p = plan(
+        durations=[30],
+        arrival_rps=11,
+        decision_seconds=1,
+        ready_seconds=1,
+        image_seconds=0,
+        node_seconds=0,
+        cooldown_seconds=0,
+        engines={"vllm": engine},
+    )
+    cold, one = forecast(p, 30, "vllm", "node-cold"), forecast(p, 30, "vllm", "one")
+    rate = p.gpu_hourly_usd / 3600
+    assert cold["cost_usd"] == pytest.approx(one["cost_usd"] + 60 * rate, abs=1e-5)
+    lifetime = 30 + cold["drain_s"] - 1
+    before_and_after = 900 + 900 - cold["drain_s"]
+    assert cold["idle_usd"] == pytest.approx((before_and_after + 60 - lifetime) * rate, abs=1e-5)
+
+
 def test_no_success_is_unpriced():
     row = forecast(plan(deadline_s=0.1), 30, "sglang", "one")
     assert row["missed"] == row["offered"]
@@ -220,7 +246,9 @@ def test_billing_from_operator_ledger():
         checks_passed=False,
     )
     node = dict(name="gpu-1", billed_seconds=3600, idle_seconds=900, hourly_usd="0.80")
-    data = dict(started="fixture", nodes=[node], managed_usd="0", other_usd="0.20")
+    data = dict(
+        started="fixture", live_backend=True, nodes=[node], managed_usd="0", other_usd="0.20"
+    )
     result = reconcile(summary, Ledger(**data))
     assert result["bill_usd"] == 1 and result["idle_usd"] == Decimal("0.20")
     assert result["cost_per_success_usd"] == Decimal("0.01")
@@ -231,6 +259,7 @@ def test_billing_from_operator_ledger():
         dict(managed_usd="1"),
         dict(nodes=[node, node]),
         dict(started="wrong"),
+        dict(live_backend=False),
         dict(nodes=[dict(node, idle_seconds=3700)]),
     ):
         with pytest.raises(ValueError):

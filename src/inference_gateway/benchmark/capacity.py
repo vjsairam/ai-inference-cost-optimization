@@ -108,7 +108,8 @@ def forecast(plan: Plan, duration: int, name: str, policy: Policy) -> dict[str, 
         counts[lane] += 1
         response = admitted - arrival + engine.latency_s
         waits.append(response)
-        if response <= plan.deadline_s:
+        # Repeated 1/rps additions drift by a few ulps, so allow for them at the boundary.
+        if response <= plan.deadline_s + 1e-9:
             accepted.append(response)
     finished = (
         max(t for t, n in zip(available, counts, strict=True) if n)
@@ -128,8 +129,9 @@ def forecast(plan: Plan, duration: int, name: str, policy: Policy) -> dict[str, 
         if second_start is not None and ready is not None:
             if policy in {"node-cold", "scheduled"}:
                 stop = max(finished, ready) + plan.cooldown_seconds
-                billed += max(60.0, stop - second_start)
-                idle += max(0.0, stop - max(finished, ready))
+                lifetime = stop - second_start
+                billed += max(60.0, lifetime)
+                idle += max(0.0, stop - max(finished, ready)) + max(0.0, 60.0 - lifetime)
                 if policy == "scheduled":
                     idle += max(0.0, -second_start - plan.node_seconds - plan.ready_seconds)
             else:

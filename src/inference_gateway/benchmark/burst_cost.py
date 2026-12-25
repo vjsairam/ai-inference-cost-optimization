@@ -6,7 +6,7 @@ import argparse
 import json
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -28,6 +28,8 @@ class Node(BaseModel):
 class Ledger(BaseModel):
     model_config = ConfigDict(extra="forbid")
     started: str
+    # The runner can't tell a real backend from a mock behind HTTPS, so the operator states it.
+    live_backend: Literal[True]
     nodes: list[Node]
     managed_usd: Decimal = Field(ge=0)
     other_usd: Decimal = Field(ge=0)
