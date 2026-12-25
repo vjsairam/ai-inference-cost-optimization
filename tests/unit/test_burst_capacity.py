@@ -85,6 +85,12 @@ def test_response_exactly_at_the_deadline_is_on_time():
     assert forecast(p, 1, "vllm", "one")["on_time"] == 3
 
 
+def test_long_run_at_capacity_does_not_drift_past_the_deadline():
+    engine = dict(rps=500, latency_s=0.8, quality=1)
+    p = plan(durations=[900], arrival_rps=500, deadline_s=0.8, engines={"vllm": engine})
+    assert forecast(p, 900, "vllm", "one")["missed"] == 0
+
+
 def test_minimum_billing_counts_as_idle():
     engine = dict(rps=10, latency_s=0.2, quality=1)
     p = plan(

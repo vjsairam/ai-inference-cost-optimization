@@ -1,6 +1,6 @@
 # Can the spare GPU be switched off?
 
-**Hold the production change.** The [T5 evidence](../results/published/20260823T141339Z-8d3374c4-t5-autoscale/README.md) completed 45,000 requests with zero errors. One replica served the load while the second was starting, which took all but about the last 38 seconds of the run. Its 94.33% quality rate missed the premium 95% threshold. Both GPU nodes were provisioned for the test. Reducing a replica count alone would have left both nodes billable.
+**Hold the production change.** The [T5 run](../results/published/20260823T141339Z-8d3374c4-t5-autoscale/README.md) completed 45,000 requests with zero errors. One replica served all traffic until the second became Ready, about 38 seconds before the last completion. The overall quality rate of 94.33% missed the premium 95% threshold. Both GPU nodes were provisioned for the test. Reducing a replica count alone would have left both nodes billable.
 
 The first decision is whether a single replica can absorb the actual peak until help arrives. The recorded scale decision took about 10 seconds. The pod took another 460 seconds to become ready. [The image pull](../results/published/20260823T141339Z-8d3374c4-t5-autoscale/operator/events-final.json) accounted for 278.286 seconds. Even if that entire interval disappeared, an otherwise identical start would take about 192 seconds from first demand. That is a sensitivity calculation. A new node would introduce additional delay.
 

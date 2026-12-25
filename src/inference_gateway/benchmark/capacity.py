@@ -97,6 +97,8 @@ def forecast(plan: Plan, duration: int, name: str, policy: Policy) -> dict[str, 
             ready += plan.node_seconds
     if ready is not None:
         available.append(ready)
+    # Count admissions from the start of each busy period, as repeated additions would drift.
+    busy = [(t, 0) for t in available]
     waits: list[float] = []
     accepted = []
     counts = [0] * len(available)
@@ -104,11 +106,13 @@ def forecast(plan: Plan, duration: int, name: str, policy: Policy) -> dict[str, 
         arrival = i / plan.arrival_rps
         lane = 0 if len(available) == 1 or available[0] <= available[1] else 1
         admitted = max(available[lane], arrival)
-        available[lane] = admitted + 1 / engine.rps
+        since, served = busy[lane] if admitted == available[lane] else (admitted, 0)
+        busy[lane] = (since, served + 1)
+        available[lane] = since + (served + 1) / engine.rps
         counts[lane] += 1
         response = admitted - arrival + engine.latency_s
         waits.append(response)
-        # Repeated 1/rps additions drift by a few ulps, so allow for them at the boundary.
+        # Allow for float rounding exactly at the deadline.
         if response <= plan.deadline_s + 1e-9:
             accepted.append(response)
     finished = (
